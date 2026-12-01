@@ -6,9 +6,88 @@ Your private key is stored encrypted on your machine and is never typed on
 the command line, so it does not end up in your shell history or visible to
 other processes.
 
-## Quick start: register in ISBE
+## Download the desktop application
 
-**Requirements:** Node.js >= 20 and npm >= 10.
+**[⬇ Download ISBE DID Generator from GitHub Releases](https://github.com/alastria/isbe-identity-did-gen/releases/latest)**
+
+The desktop application does everything the command-line tool does — create
+your identity, generate your DID, sign transactions — with windows and buttons
+instead of commands. It works offline. **You do not need Node.js, npm or any
+other software**: download one file, install it, open it.
+
+Pick the file for your computer from the release's *Assets* list
+(`X.Y.Z` is the version number):
+
+| Your computer | Download | How to install |
+|---|---|---|
+| Mac with Apple Silicon (M1, M2, M3, M4…) | `isbe-did-generator-X.Y.Z-mac-arm64.dmg` | Open it, drag the app to *Applications* |
+| Mac with an Intel processor | `isbe-did-generator-X.Y.Z-mac-x64.dmg` | Open it, drag the app to *Applications* |
+| Windows 10/11 (most PCs) | `isbe-did-generator-X.Y.Z-win-x64.exe` | Run it and follow the installer |
+| Windows 11 on ARM (e.g. Snapdragon laptops) | `isbe-did-generator-X.Y.Z-win-arm64.exe` | Run it and follow the installer |
+| Ubuntu, Debian and derivatives (x64) | `isbe-did-generator-X.Y.Z-linux-amd64.deb` | `sudo apt install ./isbe-did-generator-X.Y.Z-linux-amd64.deb` |
+| Any other Linux (x64) | `isbe-did-generator-X.Y.Z-linux-x86_64.AppImage` | `chmod +x` the file, then run it |
+| Linux on ARM64 | `…-linux-arm64.deb` or `…-linux-arm64.AppImage` | As above |
+
+Not sure which Mac you have? Apple menu → *About This Mac*: "Chip: Apple M…"
+means Apple Silicon, "Processor: Intel…" means Intel. On Windows,
+*Settings → System → About → System type* says x64 or ARM. The `.zip` files
+for macOS contain the same app as the `.dmg`, without the disk image.
+
+### Check your download
+
+Every release includes `SHA256SUMS.txt`. Download it into the same folder as
+the installer and check that they match before opening it:
+
+```bash
+# macOS / Linux — prints "OK" next to the file you downloaded
+shasum -a 256 -c SHA256SUMS.txt --ignore-missing
+```
+
+```powershell
+# Windows PowerShell — compare with the line for your file in SHA256SUMS.txt
+Get-FileHash .\isbe-did-generator-X.Y.Z-win-x64.exe -Algorithm SHA256
+```
+
+Only download from the official repository's Releases page.
+
+### Signing status
+
+**Version 3.1.0 is not code-signed.** The installers are built and published
+by this repository's GitHub Actions workflow, and `SHA256SUMS.txt` is the way
+to confirm you have exactly those files. Each release's notes say at the top
+whether it is signed. Because 3.1.0 is unsigned, your system warns the first
+time you open it. This is expected:
+
+- **macOS** (the app is ad-hoc signed, not notarized by Apple): opening it
+  shows *"Apple could not verify "ISBE DID Generator" is free of malware…"*
+  (older macOS: *"…cannot be opened because Apple cannot check it for
+  malicious software"*). Click **Done**, open **System Settings → Privacy &
+  Security**, scroll to *Security* and click **Open Anyway** next to the
+  message about ISBE DID Generator, then confirm with your password. You only
+  do this once.
+- **Windows**: Microsoft Defender SmartScreen shows *"Windows protected your
+  PC"* and *Unknown publisher*. Click **More info**, check the file name, then
+  **Run anyway**. Your browser may also warn that the file is not commonly
+  downloaded; choose *Keep*.
+- **Linux**: packages are never signed; there is no warning, but check the
+  checksum all the same.
+
+Check the checksum **before** you click *Open Anyway* or *Run anyway*. Never
+bypass these warnings for a file that did not come from this repository's
+Releases page.
+
+Future versions may be signed (macOS Developer ID + notarization, Windows
+code signing); those open without warnings, and their release notes start
+with "Signed release".
+
+The application does not update itself: check the Releases page for new
+versions. Details of how it handles your keys are in
+[desktop/README.md](desktop/README.md#security-considerations).
+
+## Quick start: register in ISBE (command line)
+
+Prefer the desktop application above? You can skip this section. The
+command-line tool needs **Node.js >= 20 and npm >= 10**.
 
 ### 1. Install
 
