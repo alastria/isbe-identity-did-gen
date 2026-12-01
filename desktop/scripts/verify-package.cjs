@@ -77,11 +77,21 @@ async function checkFuses(archive, problems) {
   }
 }
 
+// Paths are compared in POSIX form ('a/b'), but @electron/asar looks entries up by
+// splitting on path.sep, so extraction needs the platform form ('a\\b' on Windows).
+function toArchivePath(file, pathImpl = path) {
+  return pathImpl.normalize(file);
+}
+
+function readJson(archive, file) {
+  return JSON.parse(asar.extractFile(archive, toArchivePath(file)).toString('utf8'));
+}
+
 function check(archive) {
   const problems = [];
   const files = new Set(asar.listPackage(archive, { isPack: false })
     .map((f) => f.replace(/\\/g, '/').replace(/^\//, '')));
-  const read = (file) => JSON.parse(asar.extractFile(archive, file).toString('utf8'));
+  const read = (file) => readJson(archive, file);
 
   for (const file of APP_FILES) if (!files.has(file)) problems.push(`missing ${file}`);
   const app = files.has('package.json') ? read('package.json') : {};
@@ -134,4 +144,8 @@ async function main() {
   process.exit(failed ? 1 : 0);
 }
 
-main().catch((error) => { console.error(error); process.exit(1); });
+if (require.main === module) {
+  main().catch((error) => { console.error(error); process.exit(1); });
+}
+
+module.exports = { toArchivePath, readJson };
