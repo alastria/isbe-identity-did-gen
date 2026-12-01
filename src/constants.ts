@@ -24,4 +24,4 @@ export const DID_ISBE_METHOD_NAME = "isbe";
  * stays inside `dist/` instead of being nested under `dist/src/`. A test
  * asserts the two never drift apart.
  */
-export const CLI_VERSION = "3.0.0";
+export const CLI_VERSION = "3.1.0";

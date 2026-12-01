@@ -1,5 +1,60 @@
 # Changelog
 
+## 3.1.0
+
+First release that ships the desktop application. The CLI's cryptography,
+keystore format and DID derivation are unchanged: the golden vectors from
+v2.1.0 still pass, so DIDs, proofs, public keys and addresses are identical.
+
+### Added
+
+- **Desktop application** (`desktop/`, "ISBE DID Generator"): an offline
+  Electron interface over the same compiled CLI code. It covers every CLI
+  operation — generate an identity into an encrypted keystore, derive the DID
+  and proof, sign an unsigned registry transaction, import a raw key into a
+  keystore, and reveal the raw key with an explicit confirmation. End users do
+  not need Node.js or npm.
+- Installers for macOS (DMG/ZIP, Apple Silicon and Intel), Windows (NSIS, x64
+  and ARM64) and Linux (AppImage and `.deb`, x64 and ARM64), built natively on
+  each OS by the `Desktop installers` GitHub Actions workflow.
+- `isbe-didgen://sign?tx=<base64url>` signing links: a page that prepares a
+  transaction can open it in the app for review. Links are treated as untrusted
+  input (same validation as a file, 16 KB limit) and only preload the review;
+  signing still needs the keystore password and a native confirmation dialog.
+- Release automation: tags `vX.Y.Z` (and `vX.Y.Z-rc.N` prereleases) on `main`
+  produce a draft GitHub Release with every installer and a `SHA256SUMS.txt`,
+  with notes taken from this file.
+- Optional macOS signing/notarization and Windows code signing in CI, driven by
+  repository secrets. **The 3.1.0 installers are not code-signed**: the macOS
+  app is ad-hoc signed and not notarized, so Gatekeeper and SmartScreen warn on
+  first launch. Verify downloads with `SHA256SUMS.txt`; the README explains
+  how to open the app.
+- `uc-dev` (DEV) is listed alongside `uc` (PRO) and `uc-pre` (PRE) in the
+  `--modelDeploy` help of `did` and `import-key`.
+
+### Security
+
+- The desktop renderer runs sandboxed with context isolation, no Node
+  integration, a restrictive CSP, an allowlist of bundled assets and
+  sender-checked IPC. Private keys are decrypted only in the main process.
+  Packaged builds disable DevTools and run as a single instance; the macOS
+  hardened runtime grants only the JIT entitlement.
+- Electron fuses harden the packaged app: `ELECTRON_RUN_AS_NODE`,
+  `NODE_OPTIONS` and `--inspect` are disabled, the app loads only from its
+  `app.asar` (integrity-checked on macOS and Windows), and `file://` gets no
+  extra privileges.
+- Keystores and exported files are created exclusively (`0600`) and never
+  overwrite an existing file.
+- A private key copied to the clipboard is cleared after 30 seconds if the
+  clipboard still holds it, and also when the application quits.
+- The native signing confirmation now also shows the gas price and EIP-1559
+  fee fields, so an inflated fee cannot be approved unseen.
+
+### Fixed
+
+- Keystore file-mode assertions are skipped on Windows, which has no POSIX
+  permission bits; the CLI test suite now passes there.
+
 ## 3.0.0
 
 ### Security
