@@ -38,6 +38,10 @@ function reviewText(summary, signerAddress) {
     `Value (wei): ${summary.value}`,
     `Nonce: ${summary.nonce}`,
     `Gas limit: ${summary.gasLimit}`,
+    // Fees are what a hostile link would inflate: show them even where the network charges no gas.
+    `Gas price (wei): ${summary.gasPrice}`,
+    `Max fee per gas (wei): ${summary.maxFeePerGas}`,
+    `Max priority fee (wei): ${summary.maxPriorityFeePerGas}`,
     `Function selector: ${summary.selector}`,
     `Calldata: ${summary.calldataBytes} bytes`,
     '',

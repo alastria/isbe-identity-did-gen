@@ -31,6 +31,8 @@ const state = {
   signed: null,
   exportedKey: null,
 };
+// A copied private key the 30-second timer has not cleared yet (see 'will-quit').
+let secretOnClipboard = null;
 
 function assertSender(event) {
   if (!window || event.sender !== window.webContents ||
@@ -239,8 +241,10 @@ function registerHandlers() {
     }
     clipboard.writeText(value);
     if (secret) {
+      secretOnClipboard = value;
       setTimeout(() => {
         if (clipboard.readText() === value) clipboard.clear();
+        if (secretOnClipboard === value) secretOnClipboard = null;
       }, 30_000).unref();
     }
     return true;
@@ -350,6 +354,12 @@ if (!app.requestSingleInstanceLock()) {
   }).catch((error) => {
     dialog.showErrorBox('Could not start ISBE DID Generator', error.message);
     app.quit();
+  });
+
+  // The 30-second timer dies with the process: never leave a copied key behind on quit.
+  app.on('will-quit', () => {
+    if (secretOnClipboard && clipboard.readText() === secretOnClipboard) clipboard.clear();
+    secretOnClipboard = null;
   });
 
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

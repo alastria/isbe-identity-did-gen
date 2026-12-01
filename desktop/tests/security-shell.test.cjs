@@ -67,3 +67,21 @@ test('registry dependencies are pinned by hash; only the local CLI tarball is no
     }
   }
 });
+
+test('a copied private key is cleared from the clipboard when the app quits', () => {
+  assert.match(main, /secretOnClipboard = value;/);
+  assert.match(main, /app\.on\('will-quit', \(\) => \{\s*if \(secretOnClipboard && clipboard\.readText\(\) === secretOnClipboard\) clipboard\.clear\(\);/);
+});
+
+test('packaged builds flip the hardening fuses', () => {
+  const { build } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.deepEqual(build.electronFuses, {
+    runAsNode: false,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    onlyLoadAppFromAsar: true,
+    enableEmbeddedAsarIntegrityValidation: true,
+    grantFileProtocolExtraPrivileges: false,
+    enableCookieEncryption: true,
+  });
+});

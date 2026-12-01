@@ -17,6 +17,7 @@
     "dist:win": "electron-builder --win --publish never",
     "dist:linux": "electron-builder --linux --publish never",
     "verify:mac": "sh scripts/verify-mac.sh",
+    "verify:package": "node scripts/verify-package.cjs",
     "icons": "sh scripts/icons.sh"
   },
   "dependencies": {
@@ -30,6 +31,15 @@
     "appId": "io.alastria.isbe.didgen",
     "productName": "ISBE DID Generator",
     "asar": true,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "grantFileProtocolExtraPrivileges": false,
+      "enableCookieEncryption": true
+    },
     "directories": {
       "output": "release"
     },
