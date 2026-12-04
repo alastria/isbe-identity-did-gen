@@ -29,7 +29,12 @@
 
 import bs58 from "bs58";
 import vectors from "./fixtures/golden-vectors.json";
-import { buildDID, generateProof } from "../commands/did";
+import {
+  buildDID,
+  generateLegacyProof,
+  generateProof,
+  proofNetwork,
+} from "../commands/did";
 import {
   calculateJwkThumbprint,
   getEc,
@@ -56,6 +61,8 @@ type Vector = {
 
 const VECTORS = vectors as unknown as Vector[];
 
+// The recorded proofs and DIDs use the format of v2.1.0, before ISBECORE-593:
+// they are the DIDs of identities already registered, which must keep resolving.
 describe("golden vectors (compatibility with v2.1.0)", () => {
   it("fixture covers both curves", () => {
     expect(VECTORS.length).toBeGreaterThan(0);
@@ -67,12 +74,12 @@ describe("golden vectors (compatibility with v2.1.0)", () => {
     VECTORS.map((v) => [v.curve, v.privateKey.slice(0, 10), v] as const),
   )("%s %s", (_curve, _label, v) => {
     it("produces the recorded proof", () => {
-      expect(generateProof(v.privateKey, v.curve)).toBe(v.proof);
+      expect(generateLegacyProof(v.privateKey, v.curve)).toBe(v.proof);
     });
 
     it("proof is deterministic across invocations (RFC 6979)", () => {
-      expect(generateProof(v.privateKey, v.curve)).toBe(
-        generateProof(v.privateKey, v.curve),
+      expect(generateLegacyProof(v.privateKey, v.curve)).toBe(
+        generateLegacyProof(v.privateKey, v.curve),
       );
     });
 
@@ -83,7 +90,7 @@ describe("golden vectors (compatibility with v2.1.0)", () => {
     });
 
     it("accepts the private key without the 0x prefix", () => {
-      expect(generateProof(v.privateKey.slice(2), v.curve)).toBe(v.proof);
+      expect(generateLegacyProof(v.privateKey.slice(2), v.curve)).toBe(v.proof);
     });
 
     it("produces the recorded uncompressed public key", () => {
@@ -152,7 +159,7 @@ describe("private key validation", () => {
     ["too long", "0x" + "1".repeat(65)],
     ["non-hex", "0x" + "z".repeat(64)],
   ])("rejects a key that is %s", (_label, badKey) => {
-    expect(() => generateProof(badKey, "secp256k1")).toThrow(
+    expect(() => generateProof(badKey, "secp256k1", proofNetwork("uc"))).toThrow(
       /Invalid private key format/,
     );
   });

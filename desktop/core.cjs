@@ -8,7 +8,7 @@ const { timingSafeEqual } = require('node:crypto');
 const { LocalKeySigner, readKeystoreFile, writeKeystoreFile } = require('isbe-did-gen/dist/signer');
 const { decryptKeystore, encryptKeystore } = require('isbe-did-gen/dist/keystore');
 const { generatePrivateKey, derivePublicArtifacts } = require('isbe-did-gen/dist/commands/keys');
-const { proofFromSigner, buildDID } = require('isbe-did-gen/dist/commands/did');
+const { proofFromSigner, proofNetwork, buildDID } = require('isbe-did-gen/dist/commands/did');
 const { parseUnsignedTx, signTransaction } = require('isbe-did-gen/dist/commands/signTx');
 const { exportPrivateKey } = require('isbe-did-gen/dist/commands/exportKey');
 const { normalizePrivKey, wipe } = require('isbe-did-gen/dist/utils');
@@ -58,7 +58,8 @@ async function generateIdentity(outPath, passphrase) {
 async function generateDid(keystorePath, passphrase, modelDeploy) {
   checkModel(modelDeploy);
   return withKeystore(keystorePath, passphrase, async (signer) => {
-    const proof = proofFromSigner(signer);
+    // The proof is bound to the network of modelDeploy (ISBECORE-593)
+    const proof = proofFromSigner(signer, proofNetwork(modelDeploy));
     return {
       did: buildDID(proof, modelDeploy),
       publicKey: signer.getPublicKey(),
