@@ -18,7 +18,7 @@ import { Buffer } from "node:buffer";
 import { Wallet } from "ethers";
 import { encryptKeystore, WrongPassphraseError } from "../keystore";
 import { exportPrivateKey } from "../commands/exportKey";
-import { generateProof } from "../commands/did";
+import { generateProof, proofNetwork } from "../commands/did";
 import { LocalKeySigner } from "../signer";
 
 const PRIV_HEX =
@@ -47,8 +47,8 @@ describe("exportPrivateKey", () => {
     // Otherwise exporting would hand someone a key for a different identity.
     const ks = await encryptKeystore(PRIV, PASSPHRASE, "secp256k1");
     const { privateKeyHex } = await exportPrivateKey(ks, PASSPHRASE);
-    expect(generateProof(privateKeyHex, "secp256k1")).toBe(
-      generateProof(PRIV_HEX, "secp256k1"),
+    expect(generateProof(privateKeyHex, "secp256k1", proofNetwork("uc"))).toBe(
+      generateProof(PRIV_HEX, "secp256k1", proofNetwork("uc")),
     );
   });
 

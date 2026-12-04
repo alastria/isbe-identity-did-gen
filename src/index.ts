@@ -17,7 +17,13 @@
 
 import { Command, Option } from "commander";
 import { AcceptedCurves } from "./types";
-import { buildDID, proofFromSigner } from "./commands/did";
+import {
+  buildDID,
+  legacyProofFromSigner,
+  proofFromSigner,
+  proofNetwork,
+  type ProofNetwork,
+} from "./commands/did";
 import {
   derivePublicArtifacts,
   generateKeys,
@@ -94,6 +100,25 @@ async function withSigner(
 
 /* --------------------------------- options --------------------------------- */
 
+/**
+ * Network the DID creation proof is made for: from --modelDeploy, unless
+ * --chain-id or --diamond say otherwise (for a local or test network).
+ */
+function parseNetwork(opts: { chainId?: unknown; diamond?: unknown }, modelDeploy: string): ProofNetwork {
+  const overrides: { chainId?: bigint; verifyingContract?: string } = {};
+  if (opts.chainId !== undefined) {
+    const raw = String(opts.chainId).trim();
+    if (!/^[0-9]+$/.test(raw)) throw new Error(`Invalid --chain-id '${raw}'`);
+    overrides.chainId = BigInt(raw);
+  }
+  if (opts.diamond !== undefined) {
+    const raw = String(opts.diamond).trim();
+    if (!/^0x[0-9a-fA-F]{40}$/.test(raw)) throw new Error(`Invalid --diamond '${raw}'`);
+    overrides.verifyingContract = raw;
+  }
+  return proofNetwork(modelDeploy, overrides);
+}
+
 const curveOption = new Option(
   "-c, --curve <string>",
   "Elliptic curve: secp256k1 (Case Network) or P-256 (Bare Network)",
@@ -127,20 +152,37 @@ program
   .description("Generate DID + PublicKey + Proof from a keystore")
   .addOption(curveOption)
   .option("-m, --modelDeploy <string>", "Environment: uc (PRO), uc-pre (PRE) or uc-dev (DEV)", "uc")
+  .option("--chain-id <number>", "Chain id the proof is made for (default: the one of --modelDeploy)")
+  .option("--diamond <address>", "Diamond that hosts the DID Registry (default: 0x...15BE)")
   .option("--json", "Emit a single JSON object on stdout")
   .action(async (opts) =>
     run(async () => {
       const curve = parseCurve(opts.curve);
       const modelDeploy = String(opts.modelDeploy ?? "").trim() || "uc";
+      const network = parseNetwork(opts, modelDeploy);
 
       await withSigner({ ...opts, curve }, async (signer) => {
-        const proof = proofFromSigner(signer);
+        const proof = proofFromSigner(signer, network);
         const publicKey = signer.getPublicKey();
         const did = buildDID(proof, modelDeploy);
         const eoa = await signer.getAddress();
 
         if (opts.json) {
-          out(JSON.stringify({ did, publicKey, proof, eoa, curve: signer.curve }, null, 2));
+          out(
+            JSON.stringify(
+              {
+                did,
+                publicKey,
+                proof,
+                eoa,
+                curve: signer.curve,
+                chainId: network.chainId.toString(),
+                diamond: network.verifyingContract,
+              },
+              null,
+              2,
+            ),
+          );
           return;
         }
 
@@ -149,8 +191,10 @@ program
         field("Public Key", publicKey);
         field("Proof", proof);
         note(`EOA: ${eoa}`);
+        note(`Network: chain id ${network.chainId}, diamond ${network.verifyingContract}`);
         note();
         note("Register these three values with the ISBE platform: DID, Public Key, Proof.");
+        note("The proof (and so the DID) is only valid on the network above.");
       });
     }),
   );
@@ -273,11 +317,13 @@ program
         // imported key is the one behind an already-registered identity.
         const signer = new LocalKeySigner(privateKey, curve);
         try {
-          const proof = proofFromSigner(signer);
+          const proof = proofFromSigner(signer, proofNetwork(modelDeploy));
           note();
           note(`Encrypted keystore written to ${opts.out} (mode 0600), and verified readable.`);
           note();
           field("DID", buildDID(proof, modelDeploy));
+          // Identities registered before ISBECORE-593 have the DID of the old proof format
+          field("DID (registered before ISBECORE-593)", buildDID(legacyProofFromSigner(signer), modelDeploy));
           note(`EOA: ${await signer.getAddress()}`);
           note();
           note("Check that DID against the identity you are migrating before deleting the old key.");

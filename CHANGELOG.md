@@ -1,5 +1,24 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed (breaking)
+
+- The proof is now the EIP-712 signature of `DidCreationProof(publicKey)` in
+  the ISBE domain of the target network (name `0x15BE`, version `1`, chain id
+  and diamond), as the DID Registry requires since ISBECORE-593. A proof, and
+  so the DID, is only valid on the network it was made for: the same key gives
+  one DID on PRO (chain id 33073) and another on PRE (11073). DEV and PRE share
+  chain id and diamond. Proofs made by earlier versions are rejected by the
+  updated registry.
+
+### Added
+
+- `did --chain-id` and `did --diamond`, for networks other than PRO, PRE and
+  DEV. `did --json` also returns `chainId` and `diamond`.
+- `keys import` also shows the DID of the old proof format, to check a key
+  against an identity registered before ISBECORE-593.
+
 ## 3.1.0
 
 First release that ships the desktop application. The CLI's cryptography,
