@@ -21,8 +21,8 @@
  * Mirrors `DidDocumentDetailedInternal._validateProof` (isbe-contracts, from
  * ISBECORE-593):
  *
- *   digest    = EIP-712 hash of DidCreationProof(keccak256(_publicKey)) in the
- *               domain ('0x15BE', '1', block.chainid, address(this))
+ *   digest    = EIP-712 hash of DidCreationProof(keccak256(_publicKey), block.chainid)
+ *               in the domain ('0x15BE', '1', address(this)), without chainId
  *   recovered = ecrecover(digest, _proof)
  *   require(recovered == _getAddress(_publicKey))
  *
@@ -85,18 +85,14 @@ function sanitizePublicKey(publicKey: string): string {
 }
 
 function domainOf(network: ProofNetwork) {
-  return {
-    name: "0x15BE",
-    version: "1",
-    chainId: network.chainId,
-    verifyingContract: network.verifyingContract,
-  };
+  return { name: "0x15BE", version: "1", verifyingContract: network.verifyingContract };
 }
 
 /** `_validateProof` on the given network, returning the recovered signer. */
 function recoverOnChain(publicKeyAsSentOnChain: string, proof: string, network: ProofNetwork) {
   const digest = TypedDataEncoder.hash(domainOf(network), DID_CREATION_PROOF_TYPES, {
     publicKey: publicKeyAsSentOnChain,
+    chainId: network.chainId,
   });
   return recoverAddress(digest, splitSignature(proof));
 }
@@ -119,7 +115,7 @@ describe("registry acceptance (_validateProof, ISBECORE-593)", () => {
       const expected = await new Wallet(v.privateKey).signTypedData(
         domainOf(PRE),
         DID_CREATION_PROOF_TYPES,
-        { publicKey: sanitizePublicKey(v.publicKey) },
+        { publicKey: sanitizePublicKey(v.publicKey), chainId: PRE.chainId },
       );
       expect(generateProof(v.privateKey, "secp256k1", PRE)).toBe(expected);
     },

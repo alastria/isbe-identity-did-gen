@@ -29,7 +29,7 @@ import {
 } from "../constants";
 import { LocalKeySigner, Signer } from "../signer";
 
-/** Network a DID creation proof is made for: the EIP-712 domain it is bound to. */
+/** Network a DID creation proof is made for: its chain id and the diamond. */
 export interface ProofNetwork {
   chainId: bigint;
   verifyingContract: string;
@@ -40,8 +40,24 @@ export interface ProofNetwork {
  * `_DID_CREATION_PROOF_TYPEHASH` in the DID Registry.
  */
 export const DID_CREATION_PROOF_TYPES = {
-  DidCreationProof: [{ name: "publicKey", type: "bytes" }],
+  DidCreationProof: [
+    { name: "publicKey", type: "bytes" },
+    { name: "chainId", type: "uint256" },
+  ],
 };
+
+/**
+ * EIP-712 domain of the DID creation proof: name '0x15BE', version '1' and the
+ * diamond, WITHOUT chainId. The chain id goes in the message instead, because
+ * wallets refuse to sign a domain chainId other than their active network.
+ */
+export function didCreationDomain(network: ProofNetwork) {
+  return {
+    name: ISBE_EIP712_DOMAIN_NAME,
+    version: ISBE_EIP712_DOMAIN_VERSION,
+    verifyingContract: network.verifyingContract,
+  };
+}
 
 /**
  * Network of a model deploy (uc, uc-pre, uc-dev), with optional overrides for
@@ -71,7 +87,7 @@ function serialize({ r, s, v }: { r: Uint8Array; s: Uint8Array; v: number }): st
 }
 
 /**
- * EIP-712 digest of DidCreationProof(publicKey) in the ISBE domain of a network.
+ * EIP-712 digest of DidCreationProof(publicKey, chainId) for a network.
  * `publicKey` must be exactly what reaches the contract (the 64-byte X || Y).
  */
 export function didCreationProofDigest(
@@ -79,16 +95,10 @@ export function didCreationProofDigest(
   network: ProofNetwork,
 ): Uint8Array {
   return getBytes(
-    TypedDataEncoder.hash(
-      {
-        name: ISBE_EIP712_DOMAIN_NAME,
-        version: ISBE_EIP712_DOMAIN_VERSION,
-        chainId: network.chainId,
-        verifyingContract: network.verifyingContract,
-      },
-      DID_CREATION_PROOF_TYPES,
-      { publicKey: hexlify(publicKey) },
-    ),
+    TypedDataEncoder.hash(didCreationDomain(network), DID_CREATION_PROOF_TYPES, {
+      publicKey: hexlify(publicKey),
+      chainId: network.chainId,
+    }),
   );
 }
 
@@ -96,8 +106,9 @@ export function didCreationProofDigest(
  * Builds the proof of possession the DID Registry expects (ISBECORE-593).
  *
  * The registry verifies it in `DidDocumentDetailedInternal._validateProof` as
- * the EIP-712 signature of DidCreationProof(publicKey) in the ISBE domain
- * (name '0x15BE', version '1', chainId and the diamond), over the public key
+ * the EIP-712 signature of DidCreationProof(publicKey, chainId) in the domain
+ * (name '0x15BE', version '1', the diamond), with the chain id of the
+ * contract's network, over the public key
  * exactly as it reaches the contract: the unprefixed 64-byte X || Y that the
  * DID API sends. So a proof only works on the network it was made for, and a
  * signature over any other message is rejected.

@@ -423,14 +423,17 @@ Since ISBECORE-593 the registry validates the proof in
 `DidDocumentDetailedInternal._validateProof` as an EIP-712 signature:
 
 ```solidity
-// DidCreationProof(bytes publicKey) in the domain
-// ('0x15BE', '1', block.chainid, address(this))
-_checkSignature(_getAddress(_publicKey), keccak256(abi.encode(TYPEHASH, keccak256(_publicKey))), _proof, ...);
+// DidCreationProof(bytes publicKey, uint256 chainId) with chainId = block.chainid,
+// in the domain ('0x15BE', '1', address(this)) -- no chainId in the domain
+recovered = ecrecover(keccak256("\x19\x01" || domainHash || structHash), _proof);
+require(recovered == _getAddress(_publicKey));
 ```
 
 So a proof is only valid on the network (chain id and diamond) it was made
 for, and a signature over any other message is rejected. A wallet produces
-the same signature with `eth_signTypedData_v4`.
+the same signature with `eth_signTypedData_v4`, from any network: the chain id
+is in the message, not in the domain, because wallets refuse a domain chain id
+other than their active network.
 
 The digest takes `_publicKey` **as received**, while `_getAddress` first
 strips a leading `0x04`. The two agree only when the public key reaches the

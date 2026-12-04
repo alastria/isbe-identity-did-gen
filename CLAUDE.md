@@ -42,7 +42,7 @@ exactly one key source was given.
 
 **Data flow for `did`:**
 1. `resolveSigner()` decrypts the keystore into a `LocalKeySigner`.
-2. `proofFromSigner(signer, network)` signs the EIP-712 digest of `DidCreationProof(publicKey)` over the *unprefixed* 64-byte public key, in the ISBE domain (`0x15BE`, `1`, chain id, diamond) of the network (`proofNetwork(modelDeploy)`, ISBECORE-593). Any other message or network makes the recovered address wrong. `legacyProofFromSigner()` keeps the old format (raw signature over `keccak256(X || Y)`) only to show the DID of identities registered with it.
+2. `proofFromSigner(signer, network)` signs the EIP-712 digest of `DidCreationProof(publicKey, chainId)` over the *unprefixed* 64-byte public key, in the domain (`0x15BE`, `1`, diamond — no chain id in the domain, so wallets can sign from any network) of the network (`proofNetwork(modelDeploy)`, ISBECORE-593). Any other message or network makes the recovered address wrong. `legacyProofFromSigner()` keeps the old format (raw signature over `keccak256(X || Y)`) only to show the DID of identities registered with it.
 3. `buildDID()` takes the last 19 bytes of the proof, prepends version byte `0x00`, base58-encodes with a `z` prefix → `did:isbe:<modelDeploy>:z<base58>`.
 4. The signer is destroyed in a `finally`.
 

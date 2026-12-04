@@ -29,7 +29,7 @@ export const CLI_VERSION = "3.1.0";
 /**
  * Address of the ISBE governance diamond that hosts the DID Registry. It is the
  * same on every network, and it is the `verifyingContract` of the EIP-712
- * domain the DID creation proof is signed for (ISBECORE-593).
+ * domain of the DID creation proof (ISBECORE-593).
  */
 export const ISBE_DIAMOND = "0x00000000000000000000000000000000000015BE";
 

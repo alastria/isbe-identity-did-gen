@@ -4,9 +4,11 @@
 
 ### Changed (breaking)
 
-- The proof is now the EIP-712 signature of `DidCreationProof(publicKey)` in
-  the ISBE domain of the target network (name `0x15BE`, version `1`, chain id
-  and diamond), as the DID Registry requires since ISBECORE-593. A proof, and
+- The proof is now the EIP-712 signature of `DidCreationProof(publicKey,
+  chainId)` for the target network, in the domain (name `0x15BE`, version `1`,
+  diamond), as the DID Registry requires since ISBECORE-593. The chain id is in
+  the message and not in the domain, so a wallet can sign it from any network
+  (`eth_signTypedData_v4`). A proof, and
   so the DID, is only valid on the network it was made for: the same key gives
   one DID on PRO (chain id 33073) and another on PRE (11073). DEV and PRE share
   chain id and diamond. Proofs made by earlier versions are rejected by the
