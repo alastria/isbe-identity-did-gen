@@ -151,14 +151,18 @@ program
   .command("did")
   .description("Generate DID + PublicKey + Proof from a keystore")
   .addOption(curveOption)
-  .option("-m, --modelDeploy <string>", "Environment: uc (PRO), uc-pre (PRE) or uc-dev (DEV)", "uc")
+  // Required: the proof, and so the DID, is only valid on this network (ISBECORE-593)
+  .requiredOption("-m, --modelDeploy <string>", "Environment: uc (PRO), uc-pre (PRE) or uc-dev (DEV)")
   .option("--chain-id <number>", "Chain id the proof is made for (default: the one of --modelDeploy)")
   .option("--diamond <address>", "Diamond that hosts the DID Registry (default: 0x...15BE)")
   .option("--json", "Emit a single JSON object on stdout")
   .action(async (opts) =>
     run(async () => {
       const curve = parseCurve(opts.curve);
-      const modelDeploy = String(opts.modelDeploy ?? "").trim() || "uc";
+      const modelDeploy = String(opts.modelDeploy).trim();
+      if (!["uc", "uc-pre", "uc-dev"].includes(modelDeploy)) {
+        throw new Error(`Invalid --modelDeploy '${modelDeploy}': use uc (PRO), uc-pre (PRE) or uc-dev (DEV)`);
+      }
       const network = parseNetwork(opts, modelDeploy);
 
       await withSigner({ ...opts, curve }, async (signer) => {

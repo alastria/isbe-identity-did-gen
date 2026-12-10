@@ -153,8 +153,11 @@ did-gen did --keystore ./identity.keystore.json --modelDeploy uc-pre
 #### PRO
 
 ```bash
-did-gen did --keystore ./identity.keystore.json
+did-gen did --keystore ./identity.keystore.json --modelDeploy uc
 ```
+
+`--modelDeploy` is required: the proof, and so the DID, is only valid on the
+environment you choose.
 
 You are asked for the passphrase, and you get three values:
 
@@ -264,7 +267,7 @@ register an identity.
 | Option | Description | Default |
 |---|---|---|
 | `-k, --keystore <file>` | Encrypted keystore | — |
-| `-m, --modelDeploy <string>` | `uc` for PRO, `uc-pre` for PRE, `uc-dev` for DEV | `uc` |
+| `-m, --modelDeploy <string>` | `uc` for PRO, `uc-pre` for PRE, `uc-dev` for DEV | required |
 | `-c, --curve <string>` | `secp256k1` or `P-256` (a keystore is always secp256k1) | `secp256k1` |
 | `--chain-id <number>` | Chain id the proof is made for, for a network other than PRO, PRE or DEV | the one of `--modelDeploy` |
 | `--diamond <address>` | Diamond that hosts the DID Registry | `0x00000000000000000000000000000000000015BE` |

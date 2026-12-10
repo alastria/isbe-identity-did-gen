@@ -10,7 +10,7 @@ chmod +x did-gen
 
 ./did-gen keys --out ./id.keystore.json      # new key pair into an encrypted keystore
 ./did-gen keys --print-private               # key in the clear (migration/debug only)
-./did-gen did --keystore ./id.keystore.json  # DID + public key + proof
+./did-gen did --keystore ./id.keystore.json -m uc-pre  # DID + public key + proof (-m required)
 ./did-gen sign-tx -k ./id.keystore.json < unsigned-tx.json
 ```
 

@@ -13,6 +13,9 @@
   one DID on PRO (chain id 33073) and another on PRE (11073). DEV and PRE share
   chain id and diamond. Proofs made by earlier versions are rejected by the
   updated registry.
+- `did` requires `--modelDeploy` (`uc`, `uc-pre` or `uc-dev`): it no longer
+  defaults to PRO, because a proof made for the wrong environment gives a DID
+  that the registry of the intended one rejects.
 
 ### Added
 
