@@ -10,7 +10,7 @@ chmod +x did-gen
 
 ./did-gen keys --out ./id.keystore.json      # new key pair into an encrypted keystore
 ./did-gen keys --print-private               # key in the clear (migration/debug only)
-./did-gen did --keystore ./id.keystore.json  # DID + public key + proof
+./did-gen did --keystore ./id.keystore.json -m uc-pre  # DID + public key + proof (-m required)
 ./did-gen sign-tx -k ./id.keystore.json < unsigned-tx.json
 ```
 
@@ -42,7 +42,7 @@ exactly one key source was given.
 
 **Data flow for `did`:**
 1. `resolveSigner()` decrypts the keystore into a `LocalKeySigner`.
-2. `proofFromSigner()` signs `keccak256(X || Y)` over the *unprefixed* 64-byte public key — a raw ECDSA digest signature, **not** EIP-191 `personal_sign`. A message prefix makes the on-chain `ecrecover` return the wrong address.
+2. `proofFromSigner(signer, network)` signs the EIP-712 digest of `DidCreationProof(publicKey, chainId)` over the *unprefixed* 64-byte public key, in the domain (`0x15BE`, `1`, diamond — no chain id in the domain, so wallets can sign from any network) of the network (`proofNetwork(modelDeploy)`, ISBECORE-593). Any other message or network makes the recovered address wrong. `legacyProofFromSigner()` keeps the old format (raw signature over `keccak256(X || Y)`) only to show the DID of identities registered with it.
 3. `buildDID()` takes the last 19 bytes of the proof, prepends version byte `0x00`, base58-encodes with a `z` prefix → `did:isbe:<modelDeploy>:z<base58>`.
 4. The signer is destroyed in a `finally`.
 

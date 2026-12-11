@@ -32,7 +32,9 @@ import {
   readKeystoreFile,
   writeKeystoreFile,
 } from "../signer";
-import { generateProof, proofFromSigner } from "../commands/did";
+import { generateProof, proofFromSigner, proofNetwork } from "../commands/did";
+
+const NETWORK = proofNetwork("uc");
 import { generatePrivateKey } from "../commands/keys";
 import { publicKeyToEOA } from "../utils";
 
@@ -169,8 +171,8 @@ describe("LocalKeySigner", () => {
   it("produces the same proof as the raw-key path", () => {
     const signer = new LocalKeySigner(PRIV, "secp256k1");
     try {
-      expect(proofFromSigner(signer)).toBe(
-        generateProof("0x" + PRIV.toString("hex"), "secp256k1"),
+      expect(proofFromSigner(signer, NETWORK)).toBe(
+        generateProof("0x" + PRIV.toString("hex"), "secp256k1", NETWORK),
       );
     } finally {
       signer.destroy();
@@ -182,8 +184,8 @@ describe("LocalKeySigner", () => {
     const signer = new LocalKeySigner(owned, "secp256k1");
     owned.fill(0);
     try {
-      expect(proofFromSigner(signer)).toBe(
-        generateProof("0x" + PRIV.toString("hex"), "secp256k1"),
+      expect(proofFromSigner(signer, NETWORK)).toBe(
+        generateProof("0x" + PRIV.toString("hex"), "secp256k1", NETWORK),
       );
     } finally {
       signer.destroy();
@@ -313,7 +315,7 @@ describe("createAndVerifyKeystoreFile", () => {
 
     // The DID derived before importing must survive the round trip, or the
     // migration would silently produce a different identity.
-    const before = generateProof("0x" + PRIV.toString("hex"), "secp256k1");
+    const before = generateProof("0x" + PRIV.toString("hex"), "secp256k1", NETWORK);
 
     await withPassphraseFromEnv(() =>
       createAndVerifyKeystoreFile(PRIV, "secp256k1", OPTS, path),
@@ -325,7 +327,7 @@ describe("createAndVerifyKeystoreFile", () => {
     );
     const signer = new LocalKeySigner(privateKey, curve);
     try {
-      expect(proofFromSigner(signer)).toBe(before);
+      expect(proofFromSigner(signer, NETWORK)).toBe(before);
     } finally {
       signer.destroy();
     }

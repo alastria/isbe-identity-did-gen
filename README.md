@@ -153,8 +153,11 @@ did-gen did --keystore ./identity.keystore.json --modelDeploy uc-pre
 #### PRO
 
 ```bash
-did-gen did --keystore ./identity.keystore.json
+did-gen did --keystore ./identity.keystore.json --modelDeploy uc
 ```
+
+`--modelDeploy` is required: the proof, and so the DID, is only valid on the
+environment you choose.
 
 You are asked for the passphrase, and you get three values:
 
@@ -264,9 +267,16 @@ register an identity.
 | Option | Description | Default |
 |---|---|---|
 | `-k, --keystore <file>` | Encrypted keystore | — |
-| `-m, --modelDeploy <string>` | `uc` for PRO, `uc-pre` for PRE, `uc-dev` for DEV | `uc` |
+| `-m, --modelDeploy <string>` | `uc` for PRO, `uc-pre` for PRE, `uc-dev` for DEV | required |
 | `-c, --curve <string>` | `secp256k1` or `P-256` (a keystore is always secp256k1) | `secp256k1` |
+| `--chain-id <number>` | Chain id the proof is made for, for a network other than PRO, PRE or DEV | the one of `--modelDeploy` |
+| `--diamond <address>` | Diamond that hosts the DID Registry | `0x00000000000000000000000000000000000015BE` |
 | `--json` | Emit a single JSON object on stdout | off |
+
+The proof is bound to a network (see below), so **generate the DID for the
+environment you will register it on**: the same key gives one DID on PRO and
+another on PRE. DEV and PRE share chain id (`11073`) and diamond, so for those
+two the proof and the DID are the same.
 
 ### `sign-tx`
 
@@ -405,26 +415,34 @@ npm run build     # compiles to dist/
 ```
 
 `src/tests/fixtures/golden-vectors.json` records the DID, proof, public key,
-address and JWK thumbprint produced by v2.1.0. They are the compatibility
-contract with identities already registered on-chain: a DID is derived from
-its proof, and the registry re-checks that derivation on every insert. **Do
-not regenerate the fixture to make a failing test pass.**
+address and JWK thumbprint produced by v2.1.0, in the proof format used before
+ISBECORE-593. They are the DIDs of identities already registered on-chain,
+which keep resolving. **Do not regenerate the fixture to make a failing test
+pass.**
 
 ### A note on the public key and the proof
 
-The registry validates the proof in
-`DidDocumentDetailedInternal._validateProof`:
+Since ISBECORE-593 the registry validates the proof in
+`DidDocumentDetailedInternal._validateProof` as an EIP-712 signature:
 
 ```solidity
-recovered = ecrecover(keccak256(_publicKey), _proof);
+// DidCreationProof(bytes publicKey, uint256 chainId) with chainId = block.chainid,
+// in the domain ('0x15BE', '1', address(this)) -- no chainId in the domain
+recovered = ecrecover(keccak256("\x19\x01" || domainHash || structHash), _proof);
 require(recovered == _getAddress(_publicKey));
 ```
 
-The digest hashes `_publicKey` **as received**, while `_getAddress` first
+So a proof is only valid on the network (chain id and diamond) it was made
+for, and a signature over any other message is rejected. A wallet produces
+the same signature with `eth_signTypedData_v4`, from any network: the chain id
+is in the message, not in the domain, because wallets refuse a domain chain id
+other than their active network.
+
+The digest takes `_publicKey` **as received**, while `_getAddress` first
 strips a leading `0x04`. The two agree only when the public key reaches the
-contract as the 64-byte `X || Y` form. This tool prints the 65-byte
-`0x04 || X || Y` encoding, matching previous versions and what the API
-expects; the conversion happens below the API. `registry-validation.test.ts`
+contract as the 64-byte `X || Y` form, so that is what the proof signs. This
+tool prints the 65-byte `0x04 || X || Y` encoding, matching previous versions
+and what the API expects; the API converts it below. `registry-validation.test.ts`
 pins this behaviour in both directions.
 
 ## License
