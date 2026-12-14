@@ -24,7 +24,7 @@ export const DID_ISBE_METHOD_NAME = "isbe";
  * stays inside `dist/` instead of being nested under `dist/src/`. A test
  * asserts the two never drift apart.
  */
-export const CLI_VERSION = "3.1.0";
+export const CLI_VERSION = "4.0.0";
 
 /**
  * Address of the ISBE governance diamond that hosts the DID Registry. It is the
